@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>Bangladesh Reforestation Command Center</title>
+   <script src="https://cdn.tailwindcss.com"></script>
+   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+   <style>
+       * {
+           margin: 0;
+           padding: 0;
+           box-sizing: border-box;
+       }
+       
+       body {
+           font-family: 'Inter', sans-serif;
+           background: #0f172a;
+           color: #e2e8f0;
+           overflow-x: hidden;
+       }
+       
+       .mono {
+           font-family: 'JetBrains Mono', monospace;
+       }
+       
+       /* Glassmorphism panels */
+       .glass-panel {
+           background: rgba(30, 41, 59, 0.6);
+           backdrop-filter: blur(12px);
+           border: 1px solid rgba(16, 185, 129, 0.15);
+           box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+       }
+       
+       .glass-panel:hover {
+           border-color: rgba(16, 185, 129, 0.3);
+           box-shadow: 0 8px 40px rgba(16, 185, 129, 0.1);
+       }
+       
+       /* Animated grid background */
+       .grid-bg {
+           position: fixed;
+           top: 0;
+           left: 0;
+           width: 100%;
+           height: 100%;
+           background-image: 
+               linear-gradient(rgba(16, 185, 129, 0.03) 1px, transparent 1px),
+               linear-gradient(90deg, rgba(16, 185, 129, 0.03) 1px, transparent 1px);
+           background-size: 50px 50px;
+           pointer-events: none;
+           z-index: 0;
+       }
+       
+       .grid-bg::before {
+           content: '';
+           position: absolute;
+           top: 0;
+           left: 0;
+           right: 0;
+           bottom: 0;
+           background: radial-gradient(ellipse at center, transparent 0%, #0f172a 70%);
+       }
+       
+       /* Pulse animation for IoT nodes */
+       @keyframes pulse-ring {
+           0% {
+               transform: scale(0.8);
+               opacity: 0.8;
+           }
+           100% {
+               transform: scale(2.5);
+               opacity: 0;
+           }
+       }
+       
+       .pulse-ring {
+           position: absolute;
+           border-radius: 50%;
+           background: rgba(16, 185, 129, 0.4);
+           animation: pulse-ring 2s ease-out infinite;
+       }
+       
+       /* Scanning line animation */
+       @keyframes scan {
+           0% {
+               top: 0%;
+               opacity: 0;
+           }
+           10% {
+               opacity: 1;
+           }
+           90% {
+               opacity: 1;
+           }
+           100% {
+               top: 100%;
+               opacity: 0;
+           }
+       }
+       
+       .scan-line {
+           position: absolute;
+           left: 0;
+           right: 0;
+           height: 2px;
+           background: linear-gradient(90deg, transparent, #10b981, transparent);
+           box-shadow: 0 0 10px #10b981;
+           animation: scan 4s linear infinite;
+       }
+       
+       /* Data stream animation */
+       @keyframes data-stream {
+           0% {
+               transform: translateY(-100%);
+               opacity: 0;
+           }
+           50% {
+               opacity: 1;
+           }
+           100% {
+               transform: translateY(100%);
+               opacity: 0;
+           }
+       }
+       
+       .data-particle {
+           position: absolute;
+           width: 2px;
+           height: 10px;
+           background: #10b981;
+           animation: data-stream 2s linear infinite;
+       }
+       
+       /* Custom scrollbar */
+       ::-webkit-scrollbar {
+           width: 6px;
+       }
+       
+       ::-webkit-scrollbar-track {
+           background: #1e293b;
+       }
+       
+       ::-webkit-scrollbar-thumb {
+           background: #334155;
+           border-radius: 3px;
+       }
+       
+       ::-webkit-scrollbar-thumb:hover {
+           background: #10b981;
+       }
+       
+       /* Gauge animation */
+       .gauge-fill {
+           transition: stroke-dashoffset 1s ease-in-out;
+       }
+       
+       /* Satellite orbit animation */
+       @keyframes orbit {
+           0% {
+               transform: rotate(0deg) translateX(120px) rotate(0deg);
+           }
+           100% {
+               transform: rotate(360deg) translateX(120px) rotate(-360deg);
+           }
+       }
+       
+       .satellite {
+           animation: orbit 20s linear infinite;
+       }
+       
+       /* Blinking status */
+       @keyframes blink {
+           0%, 100% { opacity: 1; }
+           50% { opacity: 0.3; }
+       }
+       
+       .status-blink {
+           animation: blink 2s ease-in-out infinite;
+       }
+       
+       /* Gradient text */
+       .gradient-text {
+           background: linear-gradient(135deg, #10b981 0%, #34d399 50%, #6ee7b7 100%);
+           -webkit-background-clip: text;
+           -webkit-text-fill-color: transparent;
+           background-clip: text;
+       }
+       
+       /* Map styling */
+       .district {
+           fill: rgba(30, 41, 59, 0.8);
+           stroke: rgba(16, 185, 129, 0.3);
+           stroke-width: 1;
+           transition: all 0.3s ease;
+           cursor: pointer;
+       }
+       
+       .district:hover {
+           fill: rgba(16, 185, 129, 0.2);
+           stroke: #10b981;
+           stroke-width: 2;
+           filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.5));
+       }
+       
+       .district.active {
+           fill: rgba(16, 185, 129, 0.3);
+           stroke: #10b981;
+       }
+       
+       /* Loading shimmer */
+       @keyframes shimmer {
+           0% {
+               background-position: -1000px 0;
+           }
+           100% {
+               background-position: 1000px 0;
+           }
+       }
+       
+       .shimmer {
+           background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.1), transparent);
+           background-size: 1000px 100%;
+           animation: shimmer 3s infinite;
+       }
+   </style>
+</head>
+<body class="min-h-screen relative">
+   <div class="grid-bg"></div>
+   
+   <!-- Main Dashboard Container -->
+   <div class="relative z-10 p-4 md:p-6 h-screen flex flex-col gap-4">
+       
+       <!-- Top Stats Bar -->
+       <div class="glass-panel rounded-xl p-4 flex flex-wrap justify-between items-center gap-4">
+           <div class="flex items-center gap-4">
+               <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                   <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path>
+                   </svg>
+               </div>
+               <div>
+                   <div class="text-xs text-emerald-400 mono tracking-wider uppercase">Project Scale</div>
+                   <div class="text-2xl font-bold gradient-text mono">250M <span class="text-sm text-slate-400">Trees</span></div>
+               </div>
+           </div>
+           
+           <div class="flex gap-8">
+               <div class="text-center">
+                   <div class="text-xs text-slate-400 mono uppercase tracking-wider">Active IoT Nodes</div>
+                   <div class="text-xl font-bold text-emerald-400 mono" id="iot-count">1,247</div>
+               </div>
+               <div class="text-center">
+                   <div class="text-xs text-slate-400 mono uppercase tracking-wider">CO₂ Sequestered</div>
+                   <div class="text-xl font-bold text-emerald-400 mono" id="co2-count">4.2M <span class="text-sm">t</span></div>
+               </div>
+               <div class="text-center">
+                   <div class="text-xs text-slate-400 mono uppercase tracking-wider">Survival Rate</div>
+                   <div class="text-xl font-bold text-emerald-400 mono">87.3%</div>
+               </div>
+               <div class="text-center">
+                   <div class="text-xs text-slate-400 mono uppercase tracking-wider">Last Update</div>
+                   <div class="text-sm font-medium text-slate-300 mono status-blink" id="last-update">LIVE</div>
+               </div>
+           </div>
+           
+           <div class="flex items-center gap-2">
+               <div class="w-2 h-2 rounded-full bg-emerald-500 status-blink"></div>
+               <span class="text-xs text-emerald-400 mono">SYSTEM ONLINE</span>
+           </div>
+       </div>
+       
+       <!-- Main Content Grid -->
+       <div class="flex-1 grid grid-cols-12 gap-4 min-h-0">
+           
+           <!-- Left Panel: Satellite Monitoring -->
+           <div class="col-span-12 lg:col-span-3 flex flex-col gap-4">
+               <div class="glass-panel rounded-xl p-5 flex-1 flex flex-col">
+                   <div class="flex items-center justify-between mb-4">
+                       <div class="flex items-center gap-2">
+                           <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                           </svg>
+                           <h3 class="text-sm font-semibold text-slate-200 uppercase tracking-wider">Sentinel-2 Monitor</h3>
+                       </div>
+                       <div class="flex items-center gap-1">
+                           <div class="w-2 h-2 rounded-full bg-emerald-500 status-blink"></div>
+                           <span class="text-xs text-emerald-400 mono">ACQUIRING</span>
+                       </div>
+                   </div>
+                   
+                   <!-- Satellite Visualization -->
+                   <div class="relative h-48 bg-slate-900/50 rounded-lg overflow-hidden mb-4 border border-slate-700/50">
+                       <div class="absolute inset-0 flex items-center justify-center">
+                           <div class="relative w-32 h-32">
+                               <div class="absolute inset-0 rounded-full border-2 border-emerald-500/20"></div>
+                               <div class="absolute inset-4 rounded-full border border-emerald-500/10"></div>
+                               <div class="absolute inset-0 flex items-center justify-center">
+                                   <div class="w-16 h-16 rounded-full bg-gradient-to-br from-emerald-600 to-emerald-800 shadow-lg shadow-emerald-500/30 flex items-center justify-center">
+                                       <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                       </svg>
+                                   </div>
+                               </div>
+                               <div class="satellite absolute top-1/2 left-1/2 -mt-3 -ml-3">
+                                   <div class="w-6 h-6 bg-slate-200 rounded shadow-lg flex items-center justify-center">
+                                       <svg class="w-4 h-4 text-slate-700" fill="currentColor" viewBox="0 0 24 24">
+                                           <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+                                       </svg>
+                                   </div>
+                               </div>
+                           </div>
+                       </div>
+                       <div class="scan-line"></div>
+                       <div class="absolute bottom-2 left-2 text-xs text-emerald-400 mono">NIR: 842nm | NDVI: 0.82</div>
+                   </div>
+                   
+                   <!-- NDVI Chart -->
+                   <div class="flex-1 min-h-0">
+                       <canvas id="ndviChart"></canvas>
+                   </div>
+                   
+                   <div class="mt-4 grid grid-cols-2 gap-2 text-xs mono">
+                       <div class="bg-slate-800/50 rounded p-2 border border-slate-700">
+                           <div class="text-slate-400">Cloud Cover</div>
+                           <div class="text-emerald-400 font-bold">12%</div>
+                       </div>
+                       <div class="bg-slate-800/50 rounded p-2 border border-slate-700">
+                           <div class="text-slate-400">Resolution</div>
+                           <div class="text-emerald-400 font-bold">10m</div>
+                       </div>
+                   </div>
+               </div>
+               
+               <!-- Alert Panel -->
+               <div class="glass-panel rounded-xl p-4">
+                   <div class="flex items-center gap-2 mb-3">
+                       <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                       </svg>
+                       <h4 class="text-xs font-semibold text-slate-200 uppercase">Active Alerts</h4>
+                   </div>
+                   <div class="space-y-2 max-h-32 overflow-y-auto">
+                       <div class="flex items-center gap-2 text-xs p-2 bg-amber-500/10 border border-amber-500/20 rounded">
+                           <div class="w-1.5 h-1.5 rounded-full bg-amber-500 status-blink"></div>
+                           <span class="text-amber-200">Low moisture: Khulna Zone B</span>
+                       </div>
+                       <div class="flex items-center gap-2 text-xs p-2 bg-red-500/10 border border-red-500/20 rounded">
+                           <div class="w-1.5 h-1.5 rounded-full bg-red-500 status-blink"></div>
+                           <span class="text-red-200">Deforestation risk: Sylhet</span>
+                       </div>
+                       <div class="flex items-center gap-2 text-xs p-2 bg-blue-500/10 border border-blue-500/20 rounded">
+                           <div class="w-1.5 h-1.5 rounded-full bg-blue-500"></div>
+                           <span class="text-blue-200">Maintenance: Node #8842</span>
+                       </div>
+                   </div>
+               </div>
+           </div>
+           
+           <!-- Center Panel: Interactive Map -->
+           <div class="col-span-12 lg:col-span-6 flex flex-col">
+               <div class="glass-panel rounded-xl p-5 flex-1 flex flex-col relative overflow-hidden">
+                   <div class="flex items-center justify-between mb-4">
+                       <div class="flex items-center gap-2">
+                           <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0121 18.382V7.618a1 1 0 01-.806-.984A11.962 11.962 0 0015 7m0 13V7"></path>
+                           </svg>
+                           <h3 class="text-sm font-semibold text-slate-200 uppercase tracking-wider">Bangladesh District Network</h3>
+                       </div>
+                       <div class="flex gap-2">
+                           <button class="px-3 py-1 text-xs bg-emerald-500/20 text-emerald-400 rounded border border-emerald-500/30 hover:bg-emerald-500/30 transition-colors mono">All Nodes</button>
+                           <button class="px-3 py-1 text-xs bg-slate-700/50 text-slate-400 rounded border border-slate-600 hover:bg-slate-600/50 transition-colors mono">Active Only</button>
+                       </div>
+                   </div>
+                   
+                   <!-- Interactive SVG Map -->
+                   <div class="flex-1 relative bg-slate-900/30 rounded-lg border border-slate-700/50 overflow-hidden">
+                       <svg viewBox="0 0 800 600" class="w-full h-full" id="bangladesh-map">
+                           <!-- Simplified Bangladesh Districts -->
+                           <!-- Rangpur Division -->
+                           <path class="district" data-district="Rangpur" data-nodes="142" d="M200,50 L280,45 L300,80 L290,120 L250,140 L200,130 L180,90 Z" />
+                           <text x="230" y="95" class="text-xs fill-slate-400 pointer-events-none" style="font-size: 10px;">Rangpur</text>
+                           
+                           <!-- Rajshahi Division -->
+                           <path class="district" data-district="Rajshahi" data-nodes="198" d="M180,90 L200,130 L250,140 L260,180 L240,220 L180,210 L150,170 L140,120 Z" />
+                           <text x="190" y="160" class="text-xs fill-slate-400 pointer-events-none" style="font-size: 10px;">Rajshahi</text>
+                           
+                           <!-- Mymensingh Division -->
+                           <path class="district" data-district="Mymensingh" data-nodes="156" d="M300,80 L360,70 L400,90 L420,140 L380,160 L340,150 L290,120 Z" />
+                           <text x="340" y="115" class="text-xs fill-slate-400 pointer-events-none" style="font-size: 10px;">Mymensingh</text>
+                           
+                           <!-- Sylhet Division -->
+                           <path class="district" data-district="Sylhet" data-nodes="134" d="M400,90 L480,85 L520,110 L510,160 L460,170 L420,140 Z" />
+                           <text x="450" y="130" class="text-xs fill-slate-400 pointer-events-none" style="font-size: 10px;">Sylhet</text>
+                           
+                           <!-- Dhaka Division -->
+                           <path class="district active" data-district="Dhaka" data-nodes="287" d="M260,180 L340,150 L380,160 L400,200 L380,250 L320,260 L280,240 L250,220 Z" />
+                           <text x="310" y="210" class="text-xs fill-slate-400 pointer-events-none" style="font-size: 10px;">Dhaka</text>
+                           
+                           <!-- Khulna Division -->
+                           <path class="district" data-district="Khulna" data-nodes="176" d="M150,170 L180,210 L240,220 L250,260 L230,320 L180,340 L140,300 L130,240 Z" />
+                           <text x="180" y="260" class="text-xs fill-slate-400 pointer-events-none" style="font-size: 10px;">Khulna</text>
+                           
+                           <!-- Barisal Division -->
+                           <path class="district" data-district="Barisal" data-nodes="98" d="M250,260 L320,260 L340,300 L320,350 L280,360 L250,340 L240,300 Z" />
+                           <text x="280" y="310" class="text-xs fill-slate-400 pointer-events-none" style="font-size: 10px;">Barisal</text>
+                           
+                           <!-- Chittagong Division -->
+                           <path class="district" data-district="Chittagong" data-nodes="245" d="M380,250 L400,200 L420,140 L460,170 L510,160 L550,200 L580,280 L560,350 L520,380 L480,360 L450,320 L420,280 L400,260 Z" />
+                           <text x="480" y="280" class="text-xs fill-slate-400 pointer-events-none" style="font-size: 10px;">Chittagong</text>
+                           
+        
